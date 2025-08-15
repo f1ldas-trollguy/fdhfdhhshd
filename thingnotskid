@@ -1,33 +1,65 @@
--- Roblox Egor stationary speed run
+-- Roblox Egor stationary speed run + floaty jump mode
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 local char = player.Character or player.CharacterAdded:Wait()
 local humanoid = char:WaitForChild("Humanoid")
 
--- Prevent real movement
-humanoid.WalkSpeed = 0
+-- Prevent real movement while "running"
+humanoid.WalkSpeed = 3
 
--- Speed up the run animation
+-- Animation references
 local animate = char:WaitForChild("Animate")
 local runAnim = animate:WaitForChild("run"):WaitForChild("RunAnim")
-local runTrack
+local jumpAnim = animate:WaitForChild("jump"):WaitForChild("JumpAnim")
 
--- Play the run animation at crazy speed
+local runTrack
+local jumpTrack
+
+-- Play fast run animation
 local function playFastRun()
-    if runTrack then
-        runTrack:Stop()
-    end
-    runTrack = humanoid:LoadAnimation(runAnim)
-    runTrack:Play()
-    runTrack:AdjustSpeed(15) -- Higher = faster animation (15x normal)
+	if runTrack then
+		runTrack:Stop()
+	end
+	runTrack = humanoid:LoadAnimation(runAnim)
+	runTrack:Play()
+	runTrack:AdjustSpeed(15) -- Higher = faster animation (15x normal)
 end
 
--- Always keep playing fast run animation
-playFastRun()
+-- Play jump animation at normal or slow speed
+local function playJumpAnim()
+	if jumpTrack then
+		jumpTrack:Stop()
+	end
+	jumpTrack = humanoid:LoadAnimation(jumpAnim)
+	jumpTrack:Play()
+	jumpTrack:AdjustSpeed(1) -- 1 = normal, lower for slow motion
+end
 
--- Loop it forever so it never stops
+-- Always keep running animation looping
+playFastRun()
 humanoid.Running:Connect(function(speed)
-    if runTrack and not runTrack.IsPlaying then
-        playFastRun()
-    end
+	if runTrack and not runTrack.IsPlaying then
+		playFastRun()
+	end
+end)
+
+-- Jump handling
+humanoid.StateChanged:Connect(function(_, new)
+	if new == Enum.HumanoidStateType.Jumping then
+		-- Lower gravity for floaty jump
+		local oldGravity = workspace.Gravity
+		workspace.Gravity = 60 -- Lower than default 196.2
+
+		-- Slow movement in air
+		humanoid.WalkSpeed = 3
+
+		playJumpAnim()
+
+		-- Restore after 1 second
+		task.delay(1, function()
+			workspace.Gravity = oldGravity
+			humanoid.WalkSpeed = 1
+			playFastRun()
+		end)
+	end
 end)
