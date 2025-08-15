@@ -1,0 +1,33 @@
+-- Roblox Egor stationary speed run
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local humanoid = char:WaitForChild("Humanoid")
+
+-- Prevent real movement
+humanoid.WalkSpeed = 0
+
+-- Speed up the run animation
+local animate = char:WaitForChild("Animate")
+local runAnim = animate:WaitForChild("run"):WaitForChild("RunAnim")
+local runTrack
+
+-- Play the run animation at crazy speed
+local function playFastRun()
+    if runTrack then
+        runTrack:Stop()
+    end
+    runTrack = humanoid:LoadAnimation(runAnim)
+    runTrack:Play()
+    runTrack:AdjustSpeed(15) -- Higher = faster animation (15x normal)
+end
+
+-- Always keep playing fast run animation
+playFastRun()
+
+-- Loop it forever so it never stops
+humanoid.Running:Connect(function(speed)
+    if runTrack and not runTrack.IsPlaying then
+        playFastRun()
+    end
+end)
